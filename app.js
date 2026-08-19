@@ -1,11 +1,17 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const prisma = require('./prisma/client');
 
 const app = express();
 
 // 미들웨어 설정
 app.use(express.json());
+
+// 정적 파일 제공 - 절대 경로 사용
+const publicPath = path.resolve(__dirname, './public');
+console.log(`정적 파일 경로: ${publicPath}`);
+app.use(express.static(publicPath));
 
 // CORS 설정
 app.use(cors({
@@ -19,6 +25,41 @@ app.use((req, res, next) => {
   console.log(`[${new Date().toISOString()}] ${req.method} ${req.path}`);
   next();
 });
+
+// SPA 라우팅 지원
+app.get('/', (req, res) => {
+  res.sendFile(path.resolve(__dirname, './public/index.html'));
+});
+
+// 포맷팅 함수
+function formatPost(post) {
+  return {
+    ...post,
+    author: post.authorName,
+    views: post.viewCount,
+    authorName: undefined,
+    viewCount: undefined
+  };
+}
+
+function formatComment(comment) {
+  return {
+    ...comment,
+    author: comment.authorName,
+    authorName: undefined
+  };
+}
+
+function formatPostWithComments(post) {
+  return {
+    ...post,
+    author: post.authorName,
+    views: post.viewCount,
+    authorName: undefined,
+    viewCount: undefined,
+    comments: post.comments?.map(formatComment) || []
+  };
+}
 
 // ====== POST (게시글) API ======
 
@@ -40,11 +81,8 @@ app.get('/api/posts', async (req, res) => {
       }
     });
 
-    res.status(200).json({
-      success: true,
-      data: posts,
-      count: posts.length
-    });
+    const formattedPosts = posts.map(formatPost);
+    res.status(200).json(formattedPosts);
   } catch (error) {
     console.error('GET /api/posts 에러:', error);
     res.status(500).json({
@@ -86,9 +124,9 @@ app.get('/api/posts/:id', async (req, res) => {
       }
     });
 
+    const formattedPost = formatPostWithComments(post);
     res.status(200).json({
-      success: true,
-      data: post
+      data: formattedPost
     });
   } catch (error) {
     if (error.code === 'P2025') {
@@ -109,7 +147,9 @@ app.get('/api/posts/:id', async (req, res) => {
 // POST /api/posts - 새 게시글 작성
 app.post('/api/posts', async (req, res) => {
   try {
-    const { title, content, authorName } = req.body;
+    // 프론트엔드에서 author 필드로 보낼 수 있으므로 둘 다 지원
+    const { title, content, author, authorName } = req.body;
+    const finalAuthorName = authorName || author;
 
     // 입력값 검증
     if (!title || typeof title !== 'string') {
@@ -147,21 +187,21 @@ app.post('/api/posts', async (req, res) => {
       });
     }
 
-    if (!authorName || typeof authorName !== 'string') {
+    if (!finalAuthorName || typeof finalAuthorName !== 'string') {
       return res.status(400).json({
         success: false,
-        message: 'authorName은 필수 입력값이며 문자열이어야 합니다.'
+        message: 'author은 필수 입력값이며 문자열이어야 합니다.'
       });
     }
 
-    if (authorName.trim().length === 0) {
+    if (finalAuthorName.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: '작성자명은 비어있을 수 없습니다.'
       });
     }
 
-    if (authorName.trim().length > 50) {
+    if (finalAuthorName.trim().length > 50) {
       return res.status(400).json({
         success: false,
         message: '작성자명은 50자 이하여야 합니다.'
@@ -173,14 +213,13 @@ app.post('/api/posts', async (req, res) => {
       data: {
         title: title.trim(),
         content: content.trim(),
-        authorName: authorName.trim()
+        authorName: finalAuthorName.trim()
       }
     });
 
+    const formattedPost = formatPost(post);
     res.status(201).json({
-      success: true,
-      data: post,
-      message: '게시글이 작성되었습니다.'
+      data: formattedPost
     });
   } catch (error) {
     console.error('POST /api/posts 에러:', error);
@@ -196,7 +235,7 @@ app.post('/api/posts', async (req, res) => {
 app.put('/api/posts/:id', async (req, res) => {
   try {
     const { id } = req.params;
-    const { title, content } = req.body;
+    const { title, content, author, authorName } = req.body;
 
     // ID 검증
     const postId = Number(id);
@@ -253,6 +292,33 @@ app.put('/api/posts/:id', async (req, res) => {
       updateData.content = content.trim();
     }
 
+    // author 필드 처리
+    const finalAuthorName = authorName || author;
+    if (finalAuthorName !== undefined) {
+      if (typeof finalAuthorName !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'author는 문자열이어야 합니다.'
+        });
+      }
+
+      if (finalAuthorName.trim().length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: '작성자명은 비어있을 수 없습니다.'
+        });
+      }
+
+      if (finalAuthorName.trim().length > 50) {
+        return res.status(400).json({
+          success: false,
+          message: '작성자명은 50자 이하여야 합니다.'
+        });
+      }
+
+      updateData.authorName = finalAuthorName.trim();
+    }
+
     // 수정할 데이터가 없으면 에러
     if (Object.keys(updateData).length === 0) {
       return res.status(400).json({
@@ -267,10 +333,9 @@ app.put('/api/posts/:id', async (req, res) => {
       data: updateData
     });
 
+    const formattedPost = formatPost(updatedPost);
     res.status(200).json({
-      success: true,
-      data: updatedPost,
-      message: '게시글이 수정되었습니다.'
+      data: formattedPost
     });
   } catch (error) {
     if (error.code === 'P2025') {
@@ -308,8 +373,6 @@ app.delete('/api/posts/:id', async (req, res) => {
     });
 
     res.status(200).json({
-      success: true,
-      data: deletedPost,
       message: '게시글이 삭제되었습니다.'
     });
   } catch (error) {
@@ -362,11 +425,8 @@ app.get('/api/posts/:postId/comments', async (req, res) => {
       orderBy: { createdAt: 'desc' }
     });
 
-    res.status(200).json({
-      success: true,
-      data: comments,
-      count: comments.length
-    });
+    const formattedComments = comments.map(formatComment);
+    res.status(200).json(formattedComments);
   } catch (error) {
     console.error('GET /api/posts/:postId/comments 에러:', error);
     res.status(500).json({
@@ -381,7 +441,8 @@ app.get('/api/posts/:postId/comments', async (req, res) => {
 app.post('/api/posts/:postId/comments', async (req, res) => {
   try {
     const { postId } = req.params;
-    const { content, authorName } = req.body;
+    const { content, author, authorName } = req.body;
+    const finalAuthorName = authorName || author;
 
     // PostID 검증
     const postIdNum = Number(postId);
@@ -426,21 +487,21 @@ app.post('/api/posts/:postId/comments', async (req, res) => {
       });
     }
 
-    if (!authorName || typeof authorName !== 'string') {
+    if (!finalAuthorName || typeof finalAuthorName !== 'string') {
       return res.status(400).json({
         success: false,
-        message: 'authorName은 필수 입력값이며 문자열이어야 합니다.'
+        message: 'author은 필수 입력값이며 문자열이어야 합니다.'
       });
     }
 
-    if (authorName.trim().length === 0) {
+    if (finalAuthorName.trim().length === 0) {
       return res.status(400).json({
         success: false,
         message: '작성자명은 비어있을 수 없습니다.'
       });
     }
 
-    if (authorName.trim().length > 50) {
+    if (finalAuthorName.trim().length > 50) {
       return res.status(400).json({
         success: false,
         message: '작성자명은 50자 이하여야 합니다.'
@@ -451,16 +512,13 @@ app.post('/api/posts/:postId/comments', async (req, res) => {
     const comment = await prisma.comment.create({
       data: {
         content: content.trim(),
-        authorName: authorName.trim(),
+        authorName: finalAuthorName.trim(),
         postId: postIdNum
       }
     });
 
-    res.status(201).json({
-      success: true,
-      data: comment,
-      message: '댓글이 작성되었습니다.'
-    });
+    const formattedComment = formatComment(comment);
+    res.status(201).json(formattedComment);
   } catch (error) {
     console.error('POST /api/posts/:postId/comments 에러:', error);
     res.status(500).json({
@@ -491,8 +549,6 @@ app.delete('/api/comments/:id', async (req, res) => {
     });
 
     res.status(200).json({
-      success: true,
-      data: deletedComment,
       message: '댓글이 삭제되었습니다.'
     });
   } catch (error) {
