@@ -13,10 +13,10 @@
   <!-- Header -->
   <header>
     <div class="header-container">
-      <div class="header-title">📝 게시판</div>
+      <div class="header-title">Board</div>
       <nav class="header-nav">
-        <a href="#" class="nav-link active" data-page="list">게시글 목록</a>
-        <a href="#" class="nav-link" data-page="create">새 글 작성</a>
+        <a href="#" class="nav-link active" data-page="list">목록</a>
+        <a href="#" class="nav-link" data-page="create">작성</a>
       </nav>
     </div>
   </header>
@@ -26,8 +26,11 @@
     <div id="listPage" class="page active">
       <div class="container">
         <div class="action-bar">
-          <h1 style="margin: 0; font-size: 1.75rem;">게시글 목록</h1>
-          <button id="createPostBtn" class="btn btn-primary">새 게시글 작성</button>
+          <div>
+            <h1 style="margin: 0 0 0.5rem 0; font-size: 2rem; font-weight: 800; color: #0f172a;">커뮤니티 게시판</h1>
+            <p style="margin: 0; color: #64748b; font-size: 0.95rem;">최신 소식과 커뮤니티 이야기를 공유해보세요</p>
+          </div>
+          <button id="createPostBtn" class="btn btn-primary">글쓰기</button>
         </div>
         <div id="postListContainer">
           <!-- Posts will be loaded here -->

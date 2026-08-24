@@ -110,17 +110,25 @@ async function loadPostsList() {
       .map(post => {
         const author = post.author || post.authorName;
         const views = post.views !== undefined ? post.views : post.viewCount;
+        const isPopular = views > 50;
+        const isFeatured = post.title.includes('공지') || post.title.includes('안내');
         return `
         <div class="post-item" onclick="viewPost(${post.id})">
           <div class="post-item-header">
-            <a href="#" class="post-title" onclick="event.stopPropagation(); viewPost(${post.id});">
-              ${escapeHtml(post.title)}
-            </a>
+            <div style="flex: 1;">
+              <div style="display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.5rem;">
+                <a href="#" class="post-title" onclick="event.stopPropagation(); viewPost(${post.id});">
+                  ${escapeHtml(post.title)}
+                </a>
+                ${isFeatured ? '<span class="badge badge-featured">공지</span>' : ''}
+                ${isPopular ? '<span class="badge badge-popular">인기</span>' : ''}
+              </div>
+            </div>
           </div>
           <div class="post-meta">
-            <span>작성자: ${escapeHtml(author)}</span>
-            <span>${UIUtils.formatDate(post.createdAt)}</span>
-            <span class="post-views">조회수: ${views}</span>
+            <span>📝 ${escapeHtml(author)}</span>
+            <span>📅 ${UIUtils.formatDate(post.createdAt)}</span>
+            <span>👁️ ${views}회</span>
           </div>
         </div>
       `;
