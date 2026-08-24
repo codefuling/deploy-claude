@@ -245,7 +245,12 @@ async function viewPost(postId) {
       loadPostsList();
     });
 
-    document.getElementById('commentForm').addEventListener('submit', handleCommentSubmit);
+    // Re-attach comment form listener
+    const commentForm = document.getElementById('commentForm');
+    if (commentForm) {
+      commentForm.removeEventListener('submit', handleCommentSubmit);
+      commentForm.addEventListener('submit', handleCommentSubmit);
+    }
 
     // Load comments
     await loadComments(postId);

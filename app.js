@@ -1,9 +1,59 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
 const prisma = require('./prisma/client');
 
 const app = express();
+
+// Swagger 설정
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: '게시판 API',
+      version: '1.0.0',
+      description: '비회원 게시판 API - CRUD 및 댓글 기능'
+    },
+    servers: [
+      {
+        url: 'http://localhost:8000/api',
+        description: '로컬 서버'
+      }
+    ],
+    components: {
+      schemas: {
+        Post: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', description: '게시글 ID' },
+            title: { type: 'string', description: '제목' },
+            content: { type: 'string', description: '내용' },
+            author: { type: 'string', description: '작성자명' },
+            views: { type: 'integer', description: '조회수' },
+            createdAt: { type: 'string', format: 'date-time', description: '작성일시' },
+            updatedAt: { type: 'string', format: 'date-time', description: '수정일시' }
+          }
+        },
+        Comment: {
+          type: 'object',
+          properties: {
+            id: { type: 'integer', description: '댓글 ID' },
+            content: { type: 'string', description: '내용' },
+            author: { type: 'string', description: '작성자명' },
+            postId: { type: 'integer', description: '게시글 ID' },
+            createdAt: { type: 'string', format: 'date-time', description: '작성일시' }
+          }
+        }
+      }
+    }
+  },
+  apis: ['./app.js']
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 // 미들웨어 설정
 app.use(express.json());
@@ -63,7 +113,26 @@ function formatPostWithComments(post) {
 
 // ====== POST (게시글) API ======
 
-// GET /api/posts - 모든 게시글 목록 조회 (최신순)
+/**
+ * @swagger
+ * /posts:
+ *   get:
+ *     summary: 모든 게시글 목록 조회
+ *     description: 최신순으로 정렬된 모든 게시글의 목록을 조회합니다.
+ *     tags:
+ *       - Posts
+ *     responses:
+ *       200:
+ *         description: 게시글 목록 조회 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Post'
+ *       500:
+ *         description: 서버 오류
+ */
 app.get('/api/posts', async (req, res) => {
   try {
     const posts = await prisma.post.findMany({
@@ -93,7 +162,38 @@ app.get('/api/posts', async (req, res) => {
   }
 });
 
-// GET /api/posts/:id - 특정 게시글 상세 조회 + 조회수 증가
+/**
+ * @swagger
+ * /posts/{id}:
+ *   get:
+ *     summary: 특정 게시글 상세 조회
+ *     description: 특정 게시글의 상세 정보를 조회하고 조회수를 증가시킵니다.
+ *     tags:
+ *       - Posts
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: 게시글 ID
+ *     responses:
+ *       200:
+ *         description: 게시글 조회 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   $ref: '#/components/schemas/Post'
+ *       400:
+ *         description: 잘못된 ID
+ *       404:
+ *         description: 게시글을 찾을 수 없음
+ *       500:
+ *         description: 서버 오류
+ */
 app.get('/api/posts/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -144,7 +244,48 @@ app.get('/api/posts/:id', async (req, res) => {
   }
 });
 
-// POST /api/posts - 새 게시글 작성
+/**
+ * @swagger
+ * /posts:
+ *   post:
+ *     summary: 새 게시글 작성
+ *     description: 새로운 게시글을 작성합니다.
+ *     tags:
+ *       - Posts
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - title
+ *               - content
+ *               - author
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 maxLength: 200
+ *               content:
+ *                 type: string
+ *               author:
+ *                 type: string
+ *                 maxLength: 50
+ *     responses:
+ *       201:
+ *         description: 게시글 작성 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   $ref: '#/components/schemas/Post'
+ *       400:
+ *         description: 입력값 검증 실패
+ *       500:
+ *         description: 서버 오류
+ */
 app.post('/api/posts', async (req, res) => {
   try {
     // 프론트엔드에서 author 필드로 보낼 수 있으므로 둘 다 지원
@@ -231,7 +372,53 @@ app.post('/api/posts', async (req, res) => {
   }
 });
 
-// PUT /api/posts/:id - 게시글 수정
+/**
+ * @swagger
+ * /posts/{id}:
+ *   put:
+ *     summary: 게시글 수정
+ *     description: 기존 게시글을 수정합니다.
+ *     tags:
+ *       - Posts
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: 게시글 ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               title:
+ *                 type: string
+ *                 maxLength: 200
+ *               content:
+ *                 type: string
+ *               author:
+ *                 type: string
+ *                 maxLength: 50
+ *     responses:
+ *       200:
+ *         description: 게시글 수정 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 data:
+ *                   $ref: '#/components/schemas/Post'
+ *       400:
+ *         description: 입력값 검증 실패
+ *       404:
+ *         description: 게시글을 찾을 수 없음
+ *       500:
+ *         description: 서버 오류
+ */
 app.put('/api/posts/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -353,7 +540,31 @@ app.put('/api/posts/:id', async (req, res) => {
   }
 });
 
-// DELETE /api/posts/:id - 게시글 삭제
+/**
+ * @swagger
+ * /posts/{id}:
+ *   delete:
+ *     summary: 게시글 삭제
+ *     description: 게시글을 삭제합니다. (관련 댓글은 자동 삭제됨)
+ *     tags:
+ *       - Posts
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: 게시글 ID
+ *     responses:
+ *       200:
+ *         description: 게시글 삭제 성공
+ *       400:
+ *         description: 잘못된 ID
+ *       404:
+ *         description: 게시글을 찾을 수 없음
+ *       500:
+ *         description: 서버 오류
+ */
 app.delete('/api/posts/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -393,7 +604,37 @@ app.delete('/api/posts/:id', async (req, res) => {
 
 // ====== COMMENT (댓글) API ======
 
-// GET /api/posts/:postId/comments - 특정 게시글의 댓글 목록 조회
+/**
+ * @swagger
+ * /posts/{postId}/comments:
+ *   get:
+ *     summary: 게시글 댓글 목록 조회
+ *     description: 특정 게시글의 모든 댓글을 최신순으로 조회합니다.
+ *     tags:
+ *       - Comments
+ *     parameters:
+ *       - in: path
+ *         name: postId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: 게시글 ID
+ *     responses:
+ *       200:
+ *         description: 댓글 목록 조회 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 $ref: '#/components/schemas/Comment'
+ *       400:
+ *         description: 잘못된 postId
+ *       404:
+ *         description: 게시글을 찾을 수 없음
+ *       500:
+ *         description: 서버 오류
+ */
 app.get('/api/posts/:postId/comments', async (req, res) => {
   try {
     const { postId } = req.params;
@@ -437,7 +678,51 @@ app.get('/api/posts/:postId/comments', async (req, res) => {
   }
 });
 
-// POST /api/posts/:postId/comments - 댓글 작성
+/**
+ * @swagger
+ * /posts/{postId}/comments:
+ *   post:
+ *     summary: 댓글 작성
+ *     description: 게시글에 새 댓글을 작성합니다.
+ *     tags:
+ *       - Comments
+ *     parameters:
+ *       - in: path
+ *         name: postId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: 게시글 ID
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - content
+ *               - author
+ *             properties:
+ *               content:
+ *                 type: string
+ *                 maxLength: 500
+ *               author:
+ *                 type: string
+ *                 maxLength: 50
+ *     responses:
+ *       201:
+ *         description: 댓글 작성 성공
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: '#/components/schemas/Comment'
+ *       400:
+ *         description: 입력값 검증 실패
+ *       404:
+ *         description: 게시글을 찾을 수 없음
+ *       500:
+ *         description: 서버 오류
+ */
 app.post('/api/posts/:postId/comments', async (req, res) => {
   try {
     const { postId } = req.params;
@@ -529,7 +814,31 @@ app.post('/api/posts/:postId/comments', async (req, res) => {
   }
 });
 
-// DELETE /api/comments/:id - 댓글 삭제
+/**
+ * @swagger
+ * /comments/{id}:
+ *   delete:
+ *     summary: 댓글 삭제
+ *     description: 댓글을 삭제합니다.
+ *     tags:
+ *       - Comments
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: 댓글 ID
+ *     responses:
+ *       200:
+ *         description: 댓글 삭제 성공
+ *       400:
+ *         description: 잘못된 ID
+ *       404:
+ *         description: 댓글을 찾을 수 없음
+ *       500:
+ *         description: 서버 오류
+ */
 app.delete('/api/comments/:id', async (req, res) => {
   try {
     const { id } = req.params;
@@ -583,6 +892,12 @@ app.use((err, req, res, next) => {
     message: '서버 오류가 발생했습니다.',
     error: err.message
   });
+});
+
+// 서버 시작
+const PORT = process.env.PORT || 8000;
+app.listen(PORT, () => {
+  console.log(`서버가 포트 ${PORT}에서 실행 중입니다.`);
 });
 
 module.exports = app;
