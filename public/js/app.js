@@ -187,7 +187,7 @@ async function viewPost(postId) {
       <div class="comments-section">
         <h2 class="comments-title">댓글</h2>
         <div id="commentFormContainer" class="comment-form">
-          <form id="commentForm" onsubmit="handleCommentSubmit(event)">
+          <form id="commentForm">
             <div class="form-group">
               <label class="form-label">작성자명</label>
               <input
@@ -242,14 +242,10 @@ async function viewPost(postId) {
       loadPostsList();
     });
 
-    // Attach comment form listener only once
+    // Attach comment form listener
     const commentForm = document.getElementById('commentForm');
     if (commentForm) {
-      // 기존 리스너 모두 제거
-      const newCommentForm = commentForm.cloneNode(true);
-      commentForm.parentNode.replaceChild(newCommentForm, commentForm);
-      // 새로운 리스너 등록
-      newCommentForm.addEventListener('submit', handleCommentSubmit);
+      commentForm.addEventListener('submit', handleCommentSubmit);
     }
 
     // Load comments
