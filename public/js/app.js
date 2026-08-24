@@ -76,9 +76,6 @@ function attachEventListeners() {
     PageManager.showPage('list');
     loadPostsList();
   });
-
-  // Comment
-  document.getElementById('commentForm')?.addEventListener('submit', handleCommentSubmit);
 }
 
 async function loadPostsList() {
@@ -245,11 +242,14 @@ async function viewPost(postId) {
       loadPostsList();
     });
 
-    // Re-attach comment form listener
+    // Attach comment form listener only once
     const commentForm = document.getElementById('commentForm');
     if (commentForm) {
-      commentForm.removeEventListener('submit', handleCommentSubmit);
-      commentForm.addEventListener('submit', handleCommentSubmit);
+      // 기존 리스너 모두 제거
+      const newCommentForm = commentForm.cloneNode(true);
+      commentForm.parentNode.replaceChild(newCommentForm, commentForm);
+      // 새로운 리스너 등록
+      newCommentForm.addEventListener('submit', handleCommentSubmit);
     }
 
     // Load comments
