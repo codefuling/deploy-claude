@@ -3,6 +3,7 @@
 > node server.js
 
 정적 파일 경로: C:\claude_1900_ksh\workspace\claude2\day02\public
+서버가 포트 8000에서 실행 중입니다.
 ✓ Prisma 데이터베이스 연결 성공
 
 ✓ 서버가 시작되었습니다
@@ -23,8 +24,16 @@
   DELETE /api/comments/:id               - 댓글 삭제
 
 
-[2026-08-19T12:48:29.548Z] GET /api/posts
-[2026-08-19T12:48:41.676Z] GET /api/posts
-[2026-08-19T12:48:58.518Z] GET /api/posts
-[2026-08-19T12:49:54.115Z] GET /api/posts
-[2026-08-19T12:49:57.818Z] GET /api/posts
+[2026-08-24T10:40:44.634Z] GET /api/posts
+[2026-08-24T10:41:03.445Z] GET /api/posts
+[2026-08-24T10:41:03.453Z] GET /favicon.ico
+[2026-08-24T10:41:19.762Z] GET /api/posts
+[2026-08-24T10:41:42.022Z] GET /api/posts
+[2026-08-24T10:41:51.504Z] GET /api/posts
+[2026-08-24T10:41:51.707Z] POST /api/posts
+[2026-08-24T10:41:51.786Z] POST /api/posts/2/comments
+[2026-08-24T10:41:51.866Z] GET /api/posts/2/comments
+[2026-08-24T10:41:51.948Z] GET /api/posts/2/comments
+[2026-08-24T10:41:59.715Z] GET /api/posts
+[2026-08-24T10:42:01.678Z] GET /api/posts
+[2026-08-24T10:42:03.592Z] GET /api/posts

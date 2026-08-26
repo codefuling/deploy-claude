@@ -8,7 +8,12 @@
     "dev": "nodemon server.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
-  "keywords": ["board", "express", "prisma", "sqlite"],
+  "keywords": [
+    "board",
+    "express",
+    "prisma",
+    "sqlite"
+  ],
   "author": "",
   "license": "ISC",
   "devDependencies": {
@@ -18,7 +23,8 @@
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.2.1",
-    "swagger-ui-express": "^5.0.0",
-    "swagger-jsdoc": "^6.2.8"
+    "pptxgenjs": "^4.0.1",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^5.0.0"
   }
 }
